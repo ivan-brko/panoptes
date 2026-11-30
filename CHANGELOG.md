@@ -7,17 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-30
+
 ### Added
 - **See whether an idle Claude session's prompt cache is still warm.** A Claude session that is waiting, awaiting approval or suspended ends its row in `cache 42m`, counting down, or `cold` once the cache has expired (or the session switched model) and the next turn will re-send the whole conversation uncached. The TTL (one hour or five minutes) is read from the transcript's cache-write split, and the clock restarts on every request that read or wrote the cache. The field is dropped whole on a narrow pane.
 - **Antigravity CLI (`agy`) sessions.** Antigravity is a third agent in the new-session dialog. It runs single-account, as whoever `agy` is signed in as, and needs `agy` 1.5 or later. Its state comes from its status line, injected for each session with `agy --settings` and never saved: working, waiting for your approval, and idle, including the turn it starts by itself when a background command finishes. The header shows the model, context, the binding weekly quota and the signed-in email. Your own `agy` status line is wrapped, never replaced. **Downgrade note:** an older Panoptes cannot read a `sessions.json` that records an Antigravity session; it backs the file up and starts with no recovered sessions.
 - **See which account each Claude profile is signed into.** Under each Claude profile in Settings and in the new-session wizard's account step: the email, plan (Pro, Max 20x, Team, ...) and organisation from the profile's `.claude.json`. A profile on an API key, an auth token, Bedrock, Vertex AI or Foundry says so. A signed-out profile shows the `claude auth login` command for its `CLAUDE_CONFIG_DIR`. Two profiles signed into the same account are flagged (`same account as Work`). The row updates as soon as you log in or out with the list open.
 - **Resume at a usage limit's reset.** Press `a` on a session refused on a usage limit (Claude or Codex) and it continues by itself a minute after the limit lifts: Panoptes types "Continue where you left off." and presses Enter. The row reads `resumes 20:11` while armed; `a` again cancels. Set `auto_resume_at_reset = true` to arm every such session. A reset more than six hours out (a weekly limit) never arms. Nothing is typed unless the session is still idle on that same failure, in the same conversation and process, you have not typed into it since that turn began, and the screen shows the agent's own empty prompt with no menu open; `Enter` follows only if the line holds exactly the prompt typed. "Rate limited", auth and server failures never arm; sessions due together are staggered; a resume waits a minute after the machine wakes from sleep and gives up half an hour late; an armed session is not suspended. `a` is now a reserved key; a custom shortcut on it is dropped at startup with a notice.
 - **A failed Claude login says how to fix it.** When a turn fails with `authentication_failed`, the session header adds ``run `CLAUDE_CONFIG_DIR=~/.claude-work claude auth login` ``, for the directory that session runs with.
+- **Restart a session onto an updated agent with `u`.** Panoptes fingerprints the agent binary each session launched from and re-checks it every few minutes (and when a session is opened). A session whose Claude, Codex or Antigravity executable has since been replaced wears a `restart to update` badge in the session lists and its header; `u` restarts it through resume, asking first when that would interrupt a turn, a dialog or background work. `u` is now a reserved key; a custom shortcut on it is dropped at startup with a notice.
+- **See each Codex account's login, plan and quota.** Under each Codex account in Settings and in the new-session wizard's account step: the email, plan, and a bar per quota window with its reset - or why there is none (logged out, API key, custom provider, usage unavailable). Accounts are probed through `codex app-server` while the list is on screen (at most once a minute), and again when `auth.json` changes, so `codex login` / `logout` shows up without a restart.
+- **Compressed Codex rollouts (`.jsonl.zst`) are read.** Resume, conversation discovery, the import list (`i`) and `panoptes merge-codex-history` now see Codex conversations stored compressed, so older history is no longer missing.
 
 ### Changed
 - **A Claude usage limit says which limit and when it lifts.** A turn refused on a usage limit now reads `Waiting ✗ usage limit · 5h resets 20:10` in the session row and header (or `wk sonnet`, `wk opus`, ...), from the window and reset time Claude records with the failure. Reset times - here, in the header's `limit hit` and in Panoptes' default status line - now share one format: your local clock, with the date when the reset is not today (`Aug 29 00:10`), and left out once passed. The header used to show a countdown, and the status line a weekday.
 - **Claude account failures other than a bad login have their own labels.** `auth failed` now means only Claude's `authentication_failed`, the one a fresh login fixes. `oauth_org_not_allowed` reads `org not allowed`, `verification_required` reads `verification required`, and `cloud_credential_error` reads `cloud credentials`.
 - **Codex failed turns are reported, usage limits with their reset.** A Codex turn refused on a usage limit (or dying on any other API error) used to leave the session in `Thinking`, since Codex fires no hook for it. It now moves to `Waiting ✗ usage limit · wk resets Nov 14 10:00` and rings under `notify_on.failed`, read from the rollout: the exhausted window that lifts last, or the reset in Codex's own "Try again at ..." text when no figures came with it. Windows written without a length are labelled by plan (`mo` on Free/Go, `5h` otherwise), and a workspace member's credit allowance is shown as its own `credits` limit.
+- **Dim text is readable on dark backgrounds.** Secondary text was the terminal's bright black, barely distinguishable from many dark themes' background; it is now a lighter grey on every colour tier.
+
+### Fixed
+- **Sessions spawned from inside an agent session no longer join it.** When Panoptes itself runs inside Claude Code or Codex, the host's session-identity variables leaked into every spawned PTY, so a child agent attached to the parent's session and took its effort level. They are now stripped for every agent type, the shell included; your own configuration (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `ANTHROPIC_*`) is untouched.
+- **A `claude` started from inside a session no longer hijacks it.** Its startup `SessionStart` used to be attributed to the parent session, moving the parent onto the child's throwaway conversation (leaving it "transcript is missing") and resetting it to `Waiting` mid-turn.
+- **Shared Codex history and Codex 0.166+ credential locking.** Each shadow home now links `auth.lock` to the account's own home, so a shadow and its account no longer write one `auth.json` under two different locks.
 
 ## [0.5.0] - 2026-09-23
 
@@ -296,7 +307,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Focus timer countdown accuracy with Alt+Tab detection
 - Escape key behavior (Shift+Escape forwards to PTY)
 
-[Unreleased]: https://github.com/ivan-brko/panoptes/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/ivan-brko/panoptes/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/ivan-brko/panoptes/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ivan-brko/panoptes/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/ivan-brko/panoptes/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/ivan-brko/panoptes/compare/v0.3.1...v0.4.0
